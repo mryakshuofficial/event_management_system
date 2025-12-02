@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Event Detail</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body { padding: 30px; }
+        .review-card { margin-bottom: 15px; }
+        .rsvp-section, .add-review-section { margin-top: 30px; }
+        #rsvpStatus { max-width: 200px; display: inline-block; }
+        #submitRSVP { margin-left: 10px; }
+    </style>
+</head>
+<body class="container">
+
+<h2 id="event-title">{{ title }}</h2>
+<p><strong>Location:</strong> <span id="event-location">{{ location }}</span></p>
+<p><strong>Description:</strong></p>
+<p id="event-description">{{ description }}</p>
+
+<!-- RSVP Section -->
+<div class="rsvp-section">
+    <h4>RSVP</h4>
+    <select id="rsvpStatus" class="form-select">
+        <option value="Going">Going</option>
+        <option value="Maybe">Maybe</option>
+        <option value="Not Going">Not Going</option>
+    </select>
+    <button id="submitRSVP" class="btn btn-primary btn-sm">Submit RSVP</button>
+</div>
+
+<!-- Reviews Section -->
+<div class="reviews-section">
+    <h4 class="mt-4">Reviews</h4>
+    <div id="reviews"></div>
+</div>
+
+<!-- Add Review Section -->
+<div class="add-review-section">
+    <h5>Add Review</h5>
+    <input type="number" id="rating" class="form-control mb-2" placeholder="Rating (1-5)" min="1" max="5" style="max-width:150px;">
+    <textarea id="comment" class="form-control mb-2" placeholder="Comment"></textarea>
+    <button id="addReviewBtn" class="btn btn-success btn-sm">Submit Review</button>
+</div>
+
+<script>
+const accessToken = localStorage.getItem("access_token");
+const eventId = "{{ event_id }}"; // from Django view context
+
+// Fetch Event Details
+async function fetchEventDetails() {
+    const res = await fetch(`/events/${eventId}/`, {
+        headers: { "Authorization": "Bearer " + accessToken }
+    });
+    const data = await res.json();
+    document.getElementById("event-title").innerText = data.title;
+    document.getElementById("event-location").innerText = data.location;
+    document.getElementById("event-description").innerText = data.description;
+}
+
+// Fetch Reviews
+async function fetchReviews() {
+    const res = await fetch(`/events/${eventId}/reviews/`, {
+        headers: { "Authorization": "Bearer " + accessToken }
+    });
+    const data = await res.json();
+    const reviewsDiv = document.getElementById("reviews");
+    reviewsDiv.innerHTML = "";
+    data.forEach(r => {
+        const div = document.createElement("div");
+        div.className = "card review-card p-2";
+        div.innerHTML = `<strong>Rating:</strong> ${r.rating}/5<br>${r.comment}`;
+        reviewsDiv.appendChild(div);
+    });
+}
+
+// Submit RSVP
+document.getElementById("submitRSVP").addEventListener("click", async () => {
+    const status = document.getElementById("rsvpStatus").value;
+    const res = await fetch(`/events/${eventId}/rsvp/`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + accessToken
+        },
+        body: JSON.stringify({ status })
+    });
+    alert("RSVP Submitted!");
+});
+
+// Add Review
+document.getElementById("addReviewBtn").addEventListener("click", async () => {
+    const rating = document.getElementById("rating").value;
+    const comment = document.getElementById("comment").value;
+
+    const res = await fetch("/reviews/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + accessToken
+        },
+        body: JSON.stringify({ rating, comment, event: eventId })
+    });
+
+    alert("Review Submitted!");
+    fetchReviews();
+});
+
+// Initial fetch
+fetchEventDetails();
+fetchReviews();
+</script>
+{% comment %} <div class="mb-3">
+    <a href="/events/${eventId}/update/" class="btn btn-warning btn-sm">Edit</a>
+<a href="/events/${eventId}/delete/" class="btn btn-danger btn-sm">Delete</a>
+</div> {% endcomment %}
+</body>
+</html>

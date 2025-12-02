@@ -1,0 +1,13 @@
+<html> 
+    <body>
+        <h2>Edit Event</h2>
+
+<form method="POST">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-success btn-sm" type="submit">Update</button>
+</form>
+</body>
+</html>
+
+
